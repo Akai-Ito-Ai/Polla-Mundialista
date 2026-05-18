@@ -26,6 +26,8 @@ Portal estático para jugar una polla familiar del Mundial: autenticación, fixt
    - `anon public` key.
 5. Pega esos valores en `config.js`.
 
+El `supabaseUrl` debe ser la URL base del proyecto, por ejemplo `https://abc123.supabase.co`. No uses la URL del dashboard ni la URL REST que termina en `/rest/v1/`.
+
 La `anon public` key está diseñada para vivir en el navegador. La seguridad real queda en las políticas RLS de `supabase/schema.sql`.
 
 ## Primer administrador

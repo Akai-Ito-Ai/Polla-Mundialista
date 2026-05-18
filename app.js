@@ -29,6 +29,11 @@ async function init() {
   renderIcons();
 
   const config = getConfig();
+  if (config.error) {
+    renderSetup(config.error);
+    return;
+  }
+
   if (!config.supabaseUrl || !config.supabaseAnonKey) {
     renderSetup();
     return;
@@ -54,18 +59,49 @@ async function init() {
 
 function getConfig() {
   const config = window.POLLA_CONFIG || {};
-  const supabaseUrl = String(config.supabaseUrl || "").trim();
+  const rawSupabaseUrl = String(config.supabaseUrl || "").trim();
   const supabaseAnonKey = String(config.supabaseAnonKey || "").trim();
   const looksPlaceholder =
-    supabaseUrl.includes("TU-PROYECTO") ||
+    rawSupabaseUrl.includes("TU-PROYECTO") ||
     supabaseAnonKey.includes("TU_SUPABASE") ||
-    supabaseUrl === "" ||
+    rawSupabaseUrl === "" ||
     supabaseAnonKey === "";
 
+  if (looksPlaceholder) {
+    return {
+      supabaseUrl: "",
+      supabaseAnonKey: ""
+    };
+  }
+
+  const normalizedUrl = normalizeSupabaseUrl(rawSupabaseUrl);
+
   return {
-    supabaseUrl: looksPlaceholder ? "" : supabaseUrl,
-    supabaseAnonKey: looksPlaceholder ? "" : supabaseAnonKey
+    supabaseUrl: normalizedUrl.value,
+    supabaseAnonKey,
+    error: normalizedUrl.error
   };
+}
+
+function normalizeSupabaseUrl(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return { value: "", error: "La URL de Supabase debe empezar por http:// o https://." };
+    }
+
+    if (url.hostname === "supabase.com" || url.hostname.endsWith(".supabase.com")) {
+      return {
+        value: "",
+        error: "Usa el Project URL de Supabase, no la URL del dashboard. Debe verse como https://tu-proyecto.supabase.co."
+      };
+    }
+
+    return { value: url.origin };
+  } catch (_error) {
+    return { value: "", error: "La URL de Supabase en config.js no es válida." };
+  }
 }
 
 async function bootstrapSession() {
